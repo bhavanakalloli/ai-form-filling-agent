@@ -1,6 +1,20 @@
 import logging
 from dataclasses import dataclass, field
-from typing import Annotated, Optional
+from typing import Optional
+import os
+import json
+import sys
+
+# Backward compatibility for Python < 3.9
+try:
+    from typing import Annotated
+except ImportError:
+    from typing_extensions import Annotated
+
+# Add current directory to Python path to ensure imports work
+current_dir = os.path.dirname(os.path.abspath(__file__))
+if current_dir not in sys.path:
+    sys.path.insert(0, current_dir)
 
 import yaml
 from dotenv import load_dotenv
@@ -12,332 +26,283 @@ from livekit.agents.voice import Agent, AgentSession, RunContext
 from livekit.agents.voice.room_io import RoomInputOptions
 from livekit.plugins import cartesia, deepgram, openai, silero
 
-# from livekit.plugins import noise_cancellation
+# Import our custom conversational form agent
+from models.agent import ConversationalFormAgent
 
-# This example demonstrates a multi-agent system where tasks are delegated to sub-agents
-# based on the user's request.
-#
-# The user is initially connected to a greeter, and depending on their need, the call is
-# handed off to other agents that could help with the more specific tasks.
-# This helps to keep each agent focused on the task at hand, and also reduces costs
-# since only a subset of the tools are used at any given time.
+# This example demonstrates a conversational form-filling agent using LiveKit
+# The agent guides users through filling out a Nationwide annuity withdrawal form
+# by conducting natural conversations and extracting relevant information.
 
 
-logger = logging.getLogger("restaurant-example")
+logger = logging.getLogger("form-filling-agent")
 logger.setLevel(logging.INFO)
 
 load_dotenv()
 
-voices = {
-    "greeter": "794f9389-aac1-45b6-b726-9d9369183238",
-    "reservation": "156fb8d2-335b-4950-9cb3-a2d33befec77",
-    "takeaway": "6f84f4b8-58a2-430c-8c79-688dad597532",
-    "checkout": "39b376fc-488e-4d0c-8b37-e00b72059fdd",
-}
+# Voice configuration for the form agent
+# Using Cartesia TTS with API key loaded from .env file
+tts_voice = "alloy"  # OpenAI voice options: alloy, echo, fable, onyx, nova, shimmer
 
 
 @dataclass
-class UserData:
-    customer_name: Optional[str] = None
-    customer_phone: Optional[str] = None
+class FormUserData:
+    """User data structure for form filling session"""
 
-    reservation_time: Optional[str] = None
-
-    order: Optional[list[str]] = None
-
-    customer_credit_card: Optional[str] = None
-    customer_credit_card_expiry: Optional[str] = None
-    customer_credit_card_cvv: Optional[str] = None
-
-    expense: Optional[float] = None
-    checked_out: Optional[bool] = None
-
-    agents: dict[str, Agent] = field(default_factory=dict)
-    prev_agent: Optional[Agent] = None
+    form_agent: Optional[ConversationalFormAgent] = None
+    conversation_active: bool = True
+    form_complete: bool = False
+    extracted_data: dict = field(default_factory=dict)
 
     def summarize(self) -> str:
-        data = {
-            "customer_name": self.customer_name or "unknown",
-            "customer_phone": self.customer_phone or "unknown",
-            "reservation_time": self.reservation_time or "unknown",
-            "order": self.order or "unknown",
-            "credit_card": {
-                "number": self.customer_credit_card or "unknown",
-                "expiry": self.customer_credit_card_expiry or "unknown",
-                "cvv": self.customer_credit_card_cvv or "unknown",
-            }
-            if self.customer_credit_card
-            else None,
-            "expense": self.expense or "unknown",
-            "checked_out": self.checked_out or False,
+        """Summarize current form progress"""
+        if not self.form_agent:
+            return "Form agent not initialized"
+
+        progress = len(self.form_agent.extracted_data)
+        total = len(self.form_agent.required_fields)
+        completion_rate = (progress / total * 100) if total > 0 else 0
+
+        summary = {
+            "form_progress": f"{progress}/{total} fields ({completion_rate:.1f}%)",
+            "form_complete": self.form_agent.form_complete,
+            "has_minimum_required": self.form_agent.has_minimum_required_fields(),
+            "extracted_data": self.form_agent.extracted_data,
         }
-        # summarize in yaml performs better than json
-        return yaml.dump(data)
+
+        return yaml.dump(summary)
 
 
-RunContext_T = RunContext[UserData]
+RunContext_T = RunContext[FormUserData]
 
 
-# common functions
+# Form-specific function tools
 
 
 @function_tool()
-async def update_name(
-    name: Annotated[str, Field(description="The customer's name")],
-    context: RunContext_T,
-) -> str:
-    """Called when the user provides their name.
-    Confirm the spelling with the user before calling the function."""
+async def get_form_progress(context: RunContext_T) -> str:
+    """Get current form completion progress"""
     userdata = context.userdata
-    userdata.customer_name = name
-    return f"The name is updated to {name}"
+    if not userdata.form_agent:
+        return "Form agent not initialized"
+
+    return userdata.form_agent.get_completion_summary()
 
 
 @function_tool()
-async def update_phone(
-    phone: Annotated[str, Field(description="The customer's phone number")],
-    context: RunContext_T,
-) -> str:
-    """Called when the user provides their phone number.
-    Confirm the spelling with the user before calling the function."""
+async def generate_filled_pdf(context: RunContext_T) -> str:
+    """Generate the filled PDF form if minimum requirements are met"""
     userdata = context.userdata
-    userdata.customer_phone = phone
-    return f"The phone number is updated to {phone}"
+    if not userdata.form_agent:
+        return "Form agent not initialized"
+
+    logger.info("PDF generation requested")
+    logger.info(f"Current extracted data: {userdata.form_agent.extracted_data}")
+    logger.info(f"Form complete status: {userdata.form_agent.form_complete}")
+
+    if not userdata.form_agent.has_minimum_required_fields():
+        missing_essential = []
+        essential_fields = [
+            "first_name",
+            "last_name",
+            "contract_number",
+            "address",
+            "city",
+            "state",
+            "zip",
+        ]
+        for field in essential_fields:
+            if field not in userdata.form_agent.extracted_data:
+                missing_essential.append(field.replace("_", " ").title())
+
+        logger.warning(f"Missing essential fields: {missing_essential}")
+        return f"I still need some essential information before generating the PDF: {', '.join(missing_essential)}. Could you provide these details?"
+
+    # Mark form as complete and attempt PDF generation
+    userdata.form_agent.form_complete = True
+    userdata.form_complete = True
+
+    logger.info("Attempting PDF generation...")
+
+    # Try to generate PDF
+    if os.path.exists("viewDocument.pdf"):
+        logger.info("Found viewDocument.pdf, attempting to fill it")
+        try:
+            success = userdata.form_agent.fill_pdf_with_extracted_data(
+                "viewDocument.pdf", "livekit_filled.pdf"
+            )
+            if success:
+                logger.info("PDF generation successful")
+                # Generate JSON for potential LLM chain processing
+                llm_data = userdata.form_agent.generate_json_for_llm()
+
+                return f"Perfect! I've successfully generated your filled PDF form as 'livekit_filled.pdf'. The form contains {len(userdata.form_agent.extracted_data)} fields filled from our conversation. Your annuity withdrawal form is now ready for submission to Nationwide."
+            else:
+                logger.error("PDF generation failed")
+                return "I encountered an error while generating the PDF. However, I have all your information and can provide it in another format if needed."
+        except Exception as e:
+            logger.error(f"Exception during PDF generation: {e}")
+            return f"I encountered an error while generating the PDF: {str(e)}. However, I have all your information and can provide it in another format if needed."
+    else:
+        logger.warning("viewDocument.pdf not found")
+        return "I have all your information ready, but I don't have access to the blank form template. I can provide you with a summary of all the information collected."
 
 
-@function_tool()
-async def to_greeter(context: RunContext_T) -> Agent:
-    """Called when user asks any unrelated questions or requests
-    any other services not in your job description."""
-    curr_agent: BaseAgent = context.session.current_agent
-    return await curr_agent._transfer_to_agent("greeter", context)
+class FormFillingAgent(Agent):
+    """Main form filling agent for annuity withdrawal forms"""
 
-
-class BaseAgent(Agent):
-    async def on_enter(self) -> None:
-        agent_name = self.__class__.__name__
-        logger.info(f"entering task {agent_name}")
-
-        userdata: UserData = self.session.userdata
-        chat_ctx = self.chat_ctx.copy()
-
-        # add the previous agent's chat history to the current agent
-        if isinstance(userdata.prev_agent, Agent):
-            truncated_chat_ctx = userdata.prev_agent.chat_ctx.copy(
-                exclude_instructions=True, exclude_function_call=False
-            ).truncate(max_items=6)
-            existing_ids = {item.id for item in chat_ctx.items}
-            items_copy = [item for item in truncated_chat_ctx.items if item.id not in existing_ids]
-            chat_ctx.items.extend(items_copy)
-
-        # add an instructions including the user data as assistant message
-        chat_ctx.add_message(
-            role="system",  # role=system works for OpenAI's LLM and Realtime API
-            content=f"You are {agent_name} agent. Current user data is {userdata.summarize()}",
-        )
-        await self.update_chat_ctx(chat_ctx)
-        self.session.generate_reply(tool_choice="none")
-
-    async def _transfer_to_agent(self, name: str, context: RunContext_T) -> tuple[Agent, str]:
-        userdata = context.userdata
-        current_agent = context.session.current_agent
-        next_agent = userdata.agents[name]
-        userdata.prev_agent = current_agent
-
-        return next_agent, f"Transferring to {name}."
-
-
-class Greeter(BaseAgent):
-    def __init__(self, menu: str) -> None:
-        super().__init__(
-            instructions=(
-                f"You are a friendly restaurant receptionist. The menu is: {menu}\n"
-                "Your jobs are to greet the caller and understand if they want to "
-                "make a reservation or order takeaway. Guide them to the right agent using tools."
-            ),
-            llm=openai.LLM(parallel_tool_calls=False),
-            tts=cartesia.TTS(voice=voices["greeter"]),
-        )
-        self.menu = menu
-
-    @function_tool()
-    async def to_reservation(self, context: RunContext_T) -> tuple[Agent, str]:
-        """Called when user wants to make or update a reservation.
-        This function handles transitioning to the reservation agent
-        who will collect the necessary details like reservation time,
-        customer name and phone number."""
-        return await self._transfer_to_agent("reservation", context)
-
-    @function_tool()
-    async def to_takeaway(self, context: RunContext_T) -> tuple[Agent, str]:
-        """Called when the user wants to place a takeaway order.
-        This includes handling orders for pickup, delivery, or when the user wants to
-        proceed to checkout with their existing order."""
-        return await self._transfer_to_agent("takeaway", context)
-
-
-class Reservation(BaseAgent):
     def __init__(self) -> None:
         super().__init__(
-            instructions="You are a reservation agent at a restaurant. Your jobs are to ask for "
-            "the reservation time, then customer's name, and phone number. Then "
-            "confirm the reservation details with the customer.",
-            tools=[update_name, update_phone, to_greeter],
-            tts=cartesia.TTS(voice=voices["reservation"]),
-        )
-
-    @function_tool()
-    async def update_reservation_time(
-        self,
-        time: Annotated[str, Field(description="The reservation time")],
-        context: RunContext_T,
-    ) -> str:
-        """Called when the user provides their reservation time.
-        Confirm the time with the user before calling the function."""
-        userdata = context.userdata
-        userdata.reservation_time = time
-        return f"The reservation time is updated to {time}"
-
-    @function_tool()
-    async def confirm_reservation(self, context: RunContext_T) -> str | tuple[Agent, str]:
-        """Called when the user confirms the reservation."""
-        userdata = context.userdata
-        if not userdata.customer_name or not userdata.customer_phone:
-            return "Please provide your name and phone number first."
-
-        if not userdata.reservation_time:
-            return "Please provide reservation time first."
-
-        return await self._transfer_to_agent("greeter", context)
-
-
-class Takeaway(BaseAgent):
-    def __init__(self, menu: str) -> None:
-        super().__init__(
             instructions=(
-                f"Your are a takeaway agent that takes orders from the customer. "
-                f"Our menu is: {menu}\n"
-                "Clarify special requests and confirm the order with the customer."
+                "You are a professional form-filling assistant for Nationwide New Heights Select Fixed Indexed Annuity Withdrawal Forms. "
+                "Your role is to conduct natural, friendly conversations to collect the required information step by step. "
+                "Ask one question at a time, confirm information with users, and guide them through the process. "
+                "You have access to form progress tracking and PDF generation tools. "
+                "Be patient, helpful, and ensure users understand each step. "
+                "When users provide information, immediately process it and ask for the next required field. "
+                "Use the generate_filled_pdf tool when users request to complete the form or when you have collected sufficient information."
             ),
-            tools=[to_greeter],
-            tts=cartesia.TTS(voice=voices["takeaway"]),
+            llm=openai.LLM(parallel_tool_calls=False),
+            tts=cartesia.TTS(
+                voice="79a125e8-cd45-4c13-8a67-188112f4dd22",
+                api_key=os.getenv("CARTESIA_API_KEY"),
+            ),  # Professional female voice with API key from .env
+            tools=[get_form_progress, generate_filled_pdf],
         )
 
-    @function_tool()
-    async def update_order(
-        self,
-        items: Annotated[list[str], Field(description="The items of the full order")],
-        context: RunContext_T,
-    ) -> str:
-        """Called when the user create or update their order."""
-        userdata = context.userdata
-        userdata.order = items
-        return f"The order is updated to {items}"
+    async def on_enter(self) -> None:
+        """Called when agent becomes active"""
+        logger.info("Form filling agent activated")
 
-    @function_tool()
-    async def to_checkout(self, context: RunContext_T) -> str | tuple[Agent, str]:
-        """Called when the user confirms the order."""
-        userdata = context.userdata
-        if not userdata.order:
-            return "No takeaway order found. Please make an order first."
+        userdata: FormUserData = self.session.userdata
 
-        return await self._transfer_to_agent("checkout", context)
+        # Initialize the conversational form agent if not already done
+        if not userdata.form_agent:
+            api_key = os.getenv("OPENAI_API_KEY")
+            if api_key:
+                try:
+                    userdata.form_agent = ConversationalFormAgent(api_key)
+                    logger.info("ConversationalFormAgent initialized successfully")
 
+                    # Test if assistant is available
+                    if (
+                        hasattr(userdata.form_agent, "assistant")
+                        and userdata.form_agent.assistant
+                    ):
+                        logger.info("Assistant module loaded successfully")
+                    else:
+                        logger.warning("Assistant module not available, using fallback")
 
-class Checkout(BaseAgent):
-    def __init__(self, menu: str) -> None:
-        super().__init__(
-            instructions=(
-                f"You are a checkout agent at a restaurant. The menu is: {menu}\n"
-                "Your are responsible for confirming the expense of the "
-                "order and then collecting customer's name, phone number and credit card "
-                "information, including the card number, expiry date, and CVV step by step."
-            ),
-            tools=[update_name, update_phone, to_greeter],
-            tts=cartesia.TTS(voice=voices["checkout"]),
-        )
+                except Exception as e:
+                    logger.error(f"Error initializing ConversationalFormAgent: {e}")
+                    import traceback
 
-    @function_tool()
-    async def confirm_expense(
-        self,
-        expense: Annotated[float, Field(description="The expense of the order")],
-        context: RunContext_T,
-    ) -> str:
-        """Called when the user confirms the expense."""
-        userdata = context.userdata
-        userdata.expense = expense
-        return f"The expense is confirmed to be {expense}"
+                    logger.error(f"Traceback: {traceback.format_exc()}")
+            else:
+                logger.error("OPENAI_API_KEY not found")
 
-    @function_tool()
-    async def update_credit_card(
-        self,
-        number: Annotated[str, Field(description="The credit card number")],
-        expiry: Annotated[str, Field(description="The expiry date of the credit card")],
-        cvv: Annotated[str, Field(description="The CVV of the credit card")],
-        context: RunContext_T,
-    ) -> str:
-        """Called when the user provides their credit card number, expiry date, and CVV.
-        Confirm the spelling with the user before calling the function."""
-        userdata = context.userdata
-        userdata.customer_credit_card = number
-        userdata.customer_credit_card_expiry = expiry
-        userdata.customer_credit_card_cvv = cvv
-        return f"The credit card number is updated to {number}"
+        # Start the conversation
+        if userdata.form_agent and userdata.conversation_active:
+            opening_message = userdata.form_agent.start_conversation()
+            await self.session.say(opening_message)
 
-    @function_tool()
-    async def confirm_checkout(self, context: RunContext_T) -> str | tuple[Agent, str]:
-        """Called when the user confirms the checkout."""
-        userdata = context.userdata
-        if not userdata.expense:
-            return "Please confirm the expense first."
+    async def on_user_speech_committed(self, message):
+        """Handle user speech input"""
+        userdata: FormUserData = self.session.userdata
 
-        if (
-            not userdata.customer_credit_card
-            or not userdata.customer_credit_card_expiry
-            or not userdata.customer_credit_card_cvv
-        ):
-            return "Please provide the credit card information first."
+        if not userdata.form_agent:
+            await self.session.say(
+                "I'm sorry, there seems to be a technical issue. Please try again."
+            )
+            return
 
-        userdata.checked_out = True
-        return await to_greeter(context)
+        # Process user input through our conversational agent
+        try:
+            user_input = message.content
+            logger.info(f"User input: {user_input}")
 
-    @function_tool()
-    async def to_takeaway(self, context: RunContext_T) -> tuple[Agent, str]:
-        """Called when the user wants to update their order."""
-        return await self._transfer_to_agent("takeaway", context)
+            # Get response from our form agent
+            response = userdata.form_agent.chat_with_user(user_input)
+            logger.info(f"Agent response: {response}")
+
+            # Update userdata with latest extraction
+            userdata.extracted_data = userdata.form_agent.extracted_data.copy()
+            userdata.form_complete = userdata.form_agent.form_complete
+
+            logger.info(f"Form complete status: {userdata.form_complete}")
+            logger.info(f"Extracted data count: {len(userdata.extracted_data)}")
+
+            # Check if form is complete
+            if userdata.form_agent.form_complete:
+                logger.info("Form marked as complete - triggering PDF generation")
+                # The response should indicate completion, and PDF generation will be handled by tools
+                await self.session.say(response)
+
+                # Automatically trigger PDF generation
+                try:
+                    # Create a mock RunContext for the function call
+                    class MockRunContext:
+                        def __init__(self, userdata, session):
+                            self.userdata = userdata
+                            self.session = session
+
+                    mock_context = MockRunContext(userdata, self.session)
+                    pdf_result = await generate_filled_pdf(mock_context)
+                    logger.info(f"PDF generation result: {pdf_result}")
+                    await self.session.say(pdf_result)
+                except Exception as pdf_error:
+                    logger.error(f"Error in PDF generation: {pdf_error}")
+                    await self.session.say(
+                        "I encountered an issue generating the PDF, but I have all your information saved."
+                    )
+            else:
+                # Continue conversation
+                await self.session.say(response)
+
+                # Optionally provide progress updates periodically
+                progress = len(userdata.form_agent.extracted_data)
+                total = len(userdata.form_agent.required_fields)
+                if progress > 0 and progress % 5 == 0:  # Every 5 fields
+                    progress_msg = f"Great progress! We've collected {progress} out of {total} required fields."
+                    await self.session.say(progress_msg)
+
+        except Exception as e:
+            logger.error(f"Error processing user input: {e}")
+            import traceback
+
+            logger.error(f"Traceback: {traceback.format_exc()}")
+            await self.session.say(
+                "I apologize, but I encountered an error processing your response. Could you please repeat that?"
+            )
 
 
 async def entrypoint(ctx: JobContext):
-    menu = "Pizza: $10, Salad: $5, Ice Cream: $3, Coffee: $2"
-    userdata = UserData()
-    userdata.agents.update(
-        {
-            "greeter": Greeter(menu),
-            "reservation": Reservation(),
-            "takeaway": Takeaway(menu),
-            "checkout": Checkout(menu),
-        }
-    )
-    session = AgentSession[UserData](
+    """Main entrypoint for the LiveKit agent"""
+    logger.info("Starting form filling agent session")
+
+    # Initialize user data
+    userdata = FormUserData()
+
+    # Create agent session
+    session = AgentSession[FormUserData](
         userdata=userdata,
         stt=deepgram.STT(),
         llm=openai.LLM(),
-        tts=cartesia.TTS(),
         vad=silero.VAD.load(),
         max_tool_steps=5,
-        # to use realtime model, replace the stt, llm, tts and vad with the following
-        # llm=openai.realtime.RealtimeModel(voice="alloy"),
     )
 
+    # Create and start the form filling agent
+    form_agent = FormFillingAgent()
+
     await session.start(
-        agent=userdata.agents["greeter"],
+        agent=form_agent,
         room=ctx.room,
         room_input_options=RoomInputOptions(
             # noise_cancellation=noise_cancellation.BVC(),
         ),
     )
 
-    # await agent.say("Welcome to our restaurant! How may I assist you today?")
+    logger.info("Form filling session started")
 
 
 if __name__ == "__main__":

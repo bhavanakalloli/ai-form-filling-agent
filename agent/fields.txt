@@ -1,0 +1,359 @@
+=== COMBINED FIELD ANALYSIS ===
+Aspose found: 70 field names
+PyMuPDF found: 91 widgets
+
+======================================================================
+PDF FORM FIELDS ORGANIZED BY SECTIONS
+======================================================================
+
+SECTION [1. Enter Contract Owner Information]
+-------------------------------------
+  • OWNER.FIRST_NAME
+    Label: First Name
+    Type: Text
+    Page: 1
+
+  • OWNER.LAST_NAME
+    Label: Last Name
+    Type: Text
+    Page: 1
+
+  • OWNER.CONTRACT_NUMBER
+    Label: Contract Number
+    Type: Text
+    Page: 1
+
+  • OWNER.ADDRESS
+    Label: Address
+    Type: Text
+    Page: 1
+
+  • OWNER.CITY
+    Label: City
+    Type: Text
+    Page: 1
+
+  • OWNER.STATE
+    Label: State
+    Type: Text
+    Page: 1
+
+  • OWNER.ZIP
+    Label: ZIP
+    Type: Text
+    Page: 1
+
+  • OWNER.PHONE
+    Label: Phone
+    Type: Text
+    Page: 1
+
+  • OWNER.EMAIL
+    Label: Email
+    Type: Text
+    Page: 1
+
+
+SECTION [12. Sign and Date (required)]
+------------------------------
+  • OWNER.SIGNATURE_FULL_NAME
+    Label: Name (please print)
+    Type: Text
+    Page: 6
+
+  • OWNER.SSN
+    Label: SSN/TIN (required)
+    Type: Text
+    Page: 6
+
+  • OWNER.SIGNATURE_DATE
+    Label: Date
+    Type: Text
+    Page: 6
+
+  • JOINT_OWNER.SIGNATURE_FULL_NAME
+    Label: Name, Joint Owner (if applicable)
+    Type: Text
+    Page: 6
+
+  • JOINT_OWNER.SSN
+    Label: SSN
+    Type: Text
+    Page: 6
+
+  • JOINT_OWNER.SIGNATURE_DATE
+    Label: Date
+    Type: Text
+    Page: 6
+
+
+SECTION [2. Select Transaction Type]
+----------------------------
+  • TRANSACTION_TYPE
+    Label: Update Existing Recurring Withdrawal
+    Type: CheckBox
+    Page: 1
+
+
+SECTION [3. Select a One Time Withdrawal]
+---------------------------------
+  • ONE_TIME_WITHDRAWAL
+    Label: Maximum withdrawal amount available without Surrender Charge, MVA, or Unvested Bonus, if applicable.
+    Type: CheckBox
+    Page: 1
+
+  • PARTIAL_WITHDRAWAL_AMOUNT
+    Label: Don't use this section if requesting a RMD or recurring withdrawals.
+    Type: Text
+    Page: 1
+
+  • WITHDRAWAL_OPTION
+    Label: or Unvested Bonus, if applicable.
+    Type: CheckBox
+    Page: 1
+
+
+SECTION [4. Select a Required Minimum Distribution (RMD) Option (continued)]
+--------------------------------------------------------------------
+  • RMD_OPTION
+    Label: Select ONE Scheduled RMD Option below
+    Type: CheckBox
+    Page: 2
+
+  • RECURRING_OPTION_DATE
+    Label: (calculated by Nationwide) Enter start date and frequency below
+    Type: Text
+    Page: 2
+
+  • WITHDRAWAL_FREQUENCY
+    Label: Monthly
+    Type: CheckBox
+    Page: 2
+
+  • REQUIRED_MINIMUM_DISTRIBUTION_OPTION
+    Label: options will remain in effect until the contract value is $0 or they’re canceled in writing.
+    Type: CheckBox
+    Page: 2
+
+  • ONE_TIME_START_DATE
+    Label: (new request form required annually) Enter start date and choose option below
+    Type: Text
+    Page: 2
+
+
+SECTION [5. Select Recurring Withdrawal]
+--------------------------------
+  • RECURRING_WITHDRAWAL
+    Label: applicable MVA, minus the sum of any Surrender Charges, Unvested Bonus and taxes withheld.
+    Type: CheckBox
+    Page: 2
+
+  • SPECIFIC_WITHDRAWAL_AMOUNT
+    Label: Select a Withdrawal Option
+    Type: Text
+    Page: 2
+
+  • RECURRING_WITHDRAWAL_OPTION
+    Label: Value Adjustment (MVA), or Unvested Bonus, if applicable.
+    Type: CheckBox
+    Page: 2
+
+  • RECURRING_START_DATE
+    Label: Maximum withdrawal amount available without Surrender Charge, MVA, or Unvested Bonus.
+    Type: Text
+    Page: 2
+
+  • RECURRING_WITHDRAWAL_FREQUENCY
+    Label: Monthly
+    Type: CheckBox
+    Page: 2
+
+
+SECTION [6. Enter Tax Withholdings]
+---------------------------
+  • TAX_WITHHOLDING_FEDERAL
+    Label: 6a. Federal Tax Withholding
+    Type: CheckBox
+    Page: 3
+
+
+SECTION [7. Federal Withholding Exceptions (Qualified Contracts ONLY) (continued)]
+--------------------------------------------------------------------------
+  • FEDERAL_WITHHOLDING_EXCEPTIONS
+    Label: tax for those under 59 1/2.
+    Type: CheckBox
+    Page: 4
+
+
+SECTION [8. Select Payment Method (please select one of the five options below)]
+------------------------------------------------------------------------
+  • ACCOUNT_TYPE
+    Label: New Checking Account
+    Type: CheckBox
+    Page: 4
+
+  • COMMERCIAL_BANK_ACCOUNT
+    Label: New Savings Account
+    Type: CheckBox
+    Page: 4
+
+  • OWNER.FULL_NAME1
+    Type: Text
+    Page: 4
+
+
+SECTION [8. Select Payment Method (please select one of the five options below) (continued)]
+------------------------------------------------------------------------------------
+  • OWNER.EMAIL1
+    Label: business days of receipt. If you do not accept your digital payment, a check will be mailed to your address of record.
+    Type: Text
+    Page: 5
+
+
+SECTION[9. Community Property Spousal Consent or Owner Indemnification]
+----------------------------------------------------------------
+  • SPOUESAL.FULL_LEGAL_NAME
+    Label: Spousal Consent
+    Type: Text
+    Page: 5
+
+
+[OTHER FIELDS]
+---------------
+  • ONE_TIME_OPTION
+    Label: a lump sum in the amount of $
+    Type: CheckBox
+    Page: 2
+
+  • LUMP_AMOUNT
+    Label: I’ve talked to my tax advisor and I’m providing Nationwide my RMD amount to withdraw for the current year as
+    Type: Text
+    Page: 2
+
+  • SPECIFIC_AMOUNT
+    Label: a lump sum in the amount of $
+    Type: Text
+    Page: 2
+
+  • RMD_YEAR
+    Label: for RMD year
+    Type: Text
+    Page: 2
+
+  • RMD_SPOUSAL_BENE
+    Label: RMD Spousal Beneficiary Election
+    Type: CheckBox
+    Page: 2
+
+  • PRIOR_YEAR_BALANCE_AMOUNT
+    Type: Text
+    Page: 2
+
+  • 403B_BALANCE
+    Label: (if applicable)
+    Type: Text
+    Page: 2
+
+  • STATE_TAXES_PERCENT
+    Label: withheld from the withdrawal
+    Type: Text
+    Page: 3
+
+  • STATE_TAXES_DOLLAR
+    Label: % (0%-100%)  or  $
+    Type: Text
+    Page: 3
+
+  • STATE_RESIDENCE
+    Label: % (0%-100%)  or  $
+    Type: Text
+    Page: 3
+
+  • NUMBER_ADOPTED_CHILDREN
+    Label: 59 1/2.
+    Type: Text
+    Page: 3
+
+  • FINANCIAL_INSTITUTION_NAME
+    Label: authorized to sign for this account)
+    Type: Text
+    Page: 4
+
+  • ABA_ROUTING_NUMBER
+    Label: Financial Institution Name
+    Type: Text
+    Page: 4
+
+  • ACCOUNT_NUMBER
+    Label: Transit/ABA Routing Number
+    Type: Text
+    Page: 4
+
+  • PAYMENT_TYPE
+    Label: 8d. Send to my Custodial Account
+    Type: CheckBox
+    Page: 5
+
+  • CHECK_PAYABLE.FULL_NAME
+    Label: 8e. Send to a Company/Organization/Charity For Benefit of (FBO)
+    Type: Text
+    Page: 5
+
+  • CHECK_PAYABLE.ADDRESS
+    Label: Check payable to/Name
+    Type: Text
+    Page: 5
+
+  • CHECK_PAYABLE.CITY
+    Label: Address
+    Type: Text
+    Page: 5
+
+  • CHECK_PAYABLE.STATE
+    Label: State
+    Type: Text
+    Page: 5
+
+  • CHECK_PAYABLE.ZIP
+    Label: Zip
+    Type: Text
+    Page: 5
+
+  • SPOUSE.DOB_DATE
+    Label: (MM/DD/YYYY)
+    Type: Text
+    Page: 2
+
+  • SPOUSE.SIGNATURE_DATE
+    Label: Date
+    Type: Text
+    Page: 5
+
+  • topmostSubform[0].Page1[0].Line1a[0].f1_01[0]
+    Label: 1a
+    Type: Text
+    Page: 10
+
+  • topmostSubform[0].Page1[0].Line1a[0].f1_02[0]
+    Label: Last name
+    Type: Text
+    Page: 10
+
+  • topmostSubform[0].Page1[0].Line1a[0].f1_03[0]
+    Label: Address
+    Type: Text
+    Page: 10
+
+  • topmostSubform[0].Page1[0].Line1a[0].f1_04[0]
+    Label: City or town, state, and ZIP code
+    Type: Text
+    Page: 10
+
+  • topmostSubform[0].Page1[0].f1_05[0]
+    Label: 1b   Social security number
+    Type: Text
+    Page: 10
+
+  • topmostSubform[0].Page1[0].f1_06[0]
+    Type: Text
+    Page: 10
