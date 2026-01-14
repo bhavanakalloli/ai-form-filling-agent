@@ -1,7 +1,7 @@
 
-# Restaurant Receptionist WebRTC Agent
+# Form filling WebRTC Agent
 
-A WebRTC-based restaurant receptionist system using Livekit, featuring AI-powered voice interactions.
+A WebRTC-based form filling agent, that takes the info verbally, saving user time by around 60%.
 
 ## Project Structure
 
