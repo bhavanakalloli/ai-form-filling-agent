@@ -1,92 +1,134 @@
+# AI Form Filling WebRTC Agent
 
-# Form filling WebRTC Agent
+![Python](https://img.shields.io/badge/Python-Backend-blue)
+![React](https://img.shields.io/badge/Frontend-React-61dafb)
+![WebRTC](https://img.shields.io/badge/Realtime-WebRTC-orange)
+![OpenAI](https://img.shields.io/badge/AI-Agent-green)
 
-A WebRTC-based form filling agent, that takes the info verbally, saving user time by around 60%.
+An AI-powered voice-enabled form filling assistant that automates data entry through conversational interaction, reducing manual effort and improving efficiency.
+
+---
+
+## Overview
+
+This project uses autonomous agents and WebRTC-based voice interaction to collect user information verbally and intelligently populate forms.
+
+The system aims to reduce form filling time by nearly 60% through AI-driven automation.
+
+---
+
+## Features
+
+- Voice-based form completion  
+- AI conversational data collection  
+- WebRTC real-time interaction  
+- Automated field extraction  
+- React frontend + Python backend  
+- LiveKit powered communication  
+- Multi-service AI integration
+
+---
+
+## Tech Stack
+
+- Python  
+- React  
+- WebRTC  
+- OpenAI  
+- LiveKit  
+- Deepgram  
+- Cartesia
+
+---
 
 ## Project Structure
 
-```
-├── agent/          # Backend server code
-├── agent-starter/  # Frontend web interface
+```bash
+.
+├── agent/                  # Backend AI agent
+├── agent-starter-react/    # Frontend interface
 └── README.md
 ```
 
-## Prerequisites
+---
 
-- Python 3.8+
-- Node.js 16+
-- npm
+## Setup
+
+### Backend
+
+```bash
+cd agent
+pip install -r requirements.txt
+python client.py dev
+```
+
+---
+
+### Frontend
+
+```bash
+cd agent-starter-react
+npm install
+npm run dev
+```
+
+---
 
 ## Environment Variables
 
-### Backend (agent folder)
-
-Create a `.env` file in the `agent` folder with the following variables:
+Backend requires:
 
 ```env
-DEEPGRAM_API_KEY=your_deepgram_api_key
-CARTESIA_API_KEY=your_cartesia_api_key
-OPENAI_API_KEY=your_openai_api_key
-LIVEKIT_URL=your_livekit_server_url
-LIVEKIT_API_KEY=your_livekit_api_key
-LIVEKIT_API_SECRET=your_livekit_api_secret
+DEEPGRAM_API_KEY=
+CARTESIA_API_KEY=
+OPENAI_API_KEY=
+LIVEKIT_URL=
+LIVEKIT_API_KEY=
+LIVEKIT_API_SECRET=
 ```
 
-### Frontend (agent-starter folder)
-
-Create a `.env` file in the `agent-starter-react` folder with:
+Frontend requires:
 
 ```env
-LIVEKIT_URL=your_livekit_server_url
-LIVEKIT_API_KEY=your_livekit_api_key
-LIVEKIT_API_SECRET=your_livekit_api_secret
+LIVEKIT_URL=
+LIVEKIT_API_KEY=
+LIVEKIT_API_SECRET=
 ```
 
-## Installation and Setup
+---
 
-### Backend Setup
+## Demo Preview
 
-1. Navigate to the agent folder:
-    ```bash
-    cd agent
-    ```
+_Add screenshots or demo GIF here._
 
-2. Install Python dependencies:
-    ```bash
-    pip install -r requirements.txt
-    ```
+---
 
-3. Start the backend server:
-    ```bash
-    python client.py dev
-    ```
+## Use Cases
 
-### Frontend Setup
+- Intelligent form automation  
+- Voice-first assistants  
+- Customer onboarding automation  
+- AI-powered workflow acceleration
 
-1. Navigate to the agent-starter folder:
-    ```bash
-    cd agent-starter
-    ```
+---
 
-2. Install Node.js dependencies:
-    ```bash
-    npm i
-    ```
+## Customization & Enhancements
 
-3. Start the development server:
-    ```bash
-    npm run dev
-    ```
+- Repository curation and documentation improvements  
+- Planned enhancements for advanced form automation workflows
 
-## Running the Application
+---
 
-1. Start the backend server first from the `agent` folder
-2. Start the frontend development server from the `agent-starter` folder
-3. Access the web interface through your browser
+## Future Improvements
 
-## API Keys Required
+- Multi-form support  
+- Browser automation integration  
+- Agent memory for repeated users  
+- Enterprise workflow integrations
 
-- **Deepgram**: Speech-to-text processing
-- **Cartesia**: Text-to-speech synthesis
-- **OpenAI**: AI conversation handling
-- **Livekit**: WebRTC infrastructure
+---
+
+## Credits
+
+Original project created by Akash Gupta.  
+Adapted, documented, and enhanced by Bhavana Kalloli.
