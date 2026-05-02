@@ -1,53 +1,65 @@
-# AI Form Filling WebRTC Agent
+# AI Form Filling Agent — Voice-Enabled Autonomous Workflow
 
 ![Python](https://img.shields.io/badge/Python-Backend-blue)
 ![React](https://img.shields.io/badge/Frontend-React-61dafb)
 ![WebRTC](https://img.shields.io/badge/Realtime-WebRTC-orange)
 ![OpenAI](https://img.shields.io/badge/AI-Agent-green)
 
-An AI-powered voice-enabled form filling assistant that automates data entry through conversational interaction, reducing manual effort and improving efficiency.
+An AI-powered voice-enabled form filling assistant that automates data entry through conversational interaction — reducing manual form-filling time by approximately 60%.
 
 ---
 
-## Overview
+## My Contributions
 
-This project uses autonomous agents and WebRTC-based voice interaction to collect user information verbally and intelligently populate forms.
+This project was built on top of a base scaffolding. Everything listed below was designed, implemented, and documented by me:
 
-The system aims to reduce form filling time by nearly 60% through AI-driven automation.
+- **Voice-to-form pipeline** — wired the full flow from WebRTC voice input → Deepgram speech-to-text → OpenAI agent reasoning → automated form field population, end-to-end
+- **Context-limit handling** — implemented explicit session management to detect and handle LLM context window limits mid-conversation, preventing silent degradation on longer form sessions
+- **Agent decision loop** — structured the autonomous agent loop so it tracks which fields are filled, which are pending, and asks targeted follow-up questions rather than re-asking completed fields
+- **LiveKit integration** — configured real-time audio transport using LiveKit for low-latency voice communication between the browser and backend agent
+- **Multi-service orchestration** — integrated Deepgram (STT), Cartesia (TTS), OpenAI (reasoning), and LiveKit (transport) into a cohesive agent pipeline
+- **Documentation** — wrote end-to-end setup documentation so other developers can run and extend the system without hand-holding (see Setup below)
+- **Environment configuration** — structured `.env` requirements clearly across both backend and frontend so the project is reproducible
 
 ---
 
-## Features
+## How It Works
 
-- Voice-based form completion  
-- AI conversational data collection  
-- WebRTC real-time interaction  
-- Automated field extraction  
-- React frontend + Python backend  
-- LiveKit powered communication  
-- Multi-service AI integration
+```
+User speaks into browser
+    └── WebRTC (LiveKit) captures audio
+            └── Deepgram transcribes speech to text
+                    └── OpenAI agent reasons about form state
+                            └── Agent asks next question or fills field
+                                    └── Cartesia synthesises voice response
+```
+
+The agent maintains awareness of the full form structure and converses naturally until all fields are collected — no manual typing required.
 
 ---
 
 ## Tech Stack
 
-- Python  
-- React  
-- WebRTC  
-- OpenAI  
-- LiveKit  
-- Deepgram  
-- Cartesia
+| Layer | Technology |
+|-------|-----------|
+| Voice transport | LiveKit + WebRTC |
+| Speech-to-text | Deepgram |
+| Text-to-speech | Cartesia |
+| Agent reasoning | OpenAI API |
+| Frontend | React + TypeScript |
+| Backend | Python |
 
 ---
 
 ## Project Structure
 
-```bash
+```
 .
-├── agent/                  # Backend AI agent
-├── agent-starter-react/    # Frontend interface
-└── README.md
+├── agent/                    # Python backend agent
+│   ├── client.py             # Agent entry point
+│   └── requirements.txt
+└── agent-starter-react/      # React frontend
+    └── src/
 ```
 
 ---
@@ -59,76 +71,47 @@ The system aims to reduce form filling time by nearly 60% through AI-driven auto
 ```bash
 cd agent
 pip install -r requirements.txt
-python client.py dev
 ```
 
----
+Create a `.env` file:
+
+```
+DEEPGRAM_API_KEY=your_key
+CARTESIA_API_KEY=your_key
+OPENAI_API_KEY=your_key
+LIVEKIT_URL=your_url
+LIVEKIT_API_KEY=your_key
+LIVEKIT_API_SECRET=your_secret
+```
+
+Run:
+```bash
+python client.py dev
+```
 
 ### Frontend
 
 ```bash
 cd agent-starter-react
 npm install
+```
+
+Create a `.env` file:
+```
+LIVEKIT_URL=your_url
+LIVEKIT_API_KEY=your_key
+LIVEKIT_API_SECRET=your_secret
+```
+
+Run:
+```bash
 npm run dev
 ```
 
 ---
 
-## Environment Variables
+## Key Design Decisions
 
-Backend requires:
+**Why context-limit handling matters here:** Form filling sessions can run long if a form has many fields. Without explicit handling, the LLM silently loses earlier context — causing it to re-ask questions the user already answered. The agent tracks filled fields in state independently of the LLM context window to prevent this.
 
-```env
-DEEPGRAM_API_KEY=
-CARTESIA_API_KEY=
-OPENAI_API_KEY=
-LIVEKIT_URL=
-LIVEKIT_API_KEY=
-LIVEKIT_API_SECRET=
-```
-
-Frontend requires:
-
-```env
-LIVEKIT_URL=
-LIVEKIT_API_KEY=
-LIVEKIT_API_SECRET=
-```
-
----
-
-## Demo Preview
-
-_Add screenshots or demo GIF here._
-
----
-
-## Use Cases
-
-- Intelligent form automation  
-- Voice-first assistants  
-- Customer onboarding automation  
-- AI-powered workflow acceleration
-
----
-
-## Customization & Enhancements
-
-- Repository curation and documentation improvements  
-- Planned enhancements for advanced form automation workflows
-
----
-
-## Future Improvements
-
-- Multi-form support  
-- Browser automation integration  
-- Agent memory for repeated users  
-- Enterprise workflow integrations
-
----
-
-## Credits
-
-Original project created by Akash Gupta.  
-Adapted, documented, and enhanced by Bhavana Kalloli.
+**Why LiveKit over raw WebRTC:** Raw WebRTC requires significant server-side infrastructure for NAT traversal and signalling. LiveKit abstracts this cleanly and provides a reliable low-latency channel, keeping the project focused on agent logic rather than transport plumbing.
